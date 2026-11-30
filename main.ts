@@ -1,0 +1,48 @@
+// Tidehollow Beacon — make.fun hand-in program.
+//
+// Copies the playable game (game/) and its screenshots (screenshots/) into
+// the output directory and writes the dossier buildDossier derives from
+// them. Node 22, standard library only, no network, no build step.
+//
+// The grader runs this twice and both runs must write identical bytes, so
+// every copy is a plain byte copy and the dossier comes straight from the
+// vendored library with fixed caps.
+
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildDossier } from './vendor/makefun-game.ts';
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+// Outside the grader MAKEFUN_OUTPUT_DIR stands in for /output.
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+const gameDir = join(here, 'game');
+const shotsDir = join(here, 'screenshots');
+
+if (!existsSync(gameDir)) throw new Error('game/ is missing from the repository');
+if (!existsSync(shotsDir)) throw new Error('screenshots/ is missing from the repository');
+
+// Start from a clean output directory so a stale file can never leak in.
+rmSync(outDir, { recursive: true, force: true });
+mkdirSync(outDir, { recursive: true });
+
+// Plain recursive copies: the bytes that land in /output are exactly the
+// bytes that live in the repository, so run one and run two agree.
+cpSync(gameDir, join(outDir, 'game'), { recursive: true });
+cpSync(shotsDir, join(outDir, 'screenshots'), { recursive: true });
+
+// The dossier is whatever buildDossier writes from those two folders, with
+// the bounty's gate caps: 160 KiB of source text, at most 4 screenshots of
+// at most 256 KiB each, game/ within 993 entries and 48 MiB.
+const dossier = buildDossier(outDir, {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  game_max_files: 993,
+  game_max_bytes: 50331648,
+  game_path_max_bytes: 1000,
+});
+
+writeFileSync(join(outDir, 'dossier.json'), dossier);
+console.log(`wrote ${outDir}/dossier.json (${dossier.length} bytes)`);
