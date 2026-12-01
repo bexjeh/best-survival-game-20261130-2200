@@ -24,9 +24,14 @@ const shotsDir = join(here, 'screenshots');
 if (!existsSync(gameDir)) throw new Error('game/ is missing from the repository');
 if (!existsSync(shotsDir)) throw new Error('screenshots/ is missing from the repository');
 
-// Start from a clean output directory so a stale file can never leak in.
-rmSync(outDir, { recursive: true, force: true });
+// /output is a mount point owned by root: this program may only write
+// inside it, never remove, rename or chmod the directory itself — as the
+// grader's user that throws EACCES and exits 1. Create it when missing
+// and clear only the entries this program itself writes.
 mkdirSync(outDir, { recursive: true });
+for (const child of ['game', 'screenshots', 'dossier.json']) {
+  rmSync(join(outDir, child), { recursive: true, force: true });
+}
 
 // Plain recursive copies: the bytes that land in /output are exactly the
 // bytes that live in the repository, so run one and run two agree.
