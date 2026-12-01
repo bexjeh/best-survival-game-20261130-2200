@@ -50,12 +50,14 @@ export function applyStage(stage, game) {
     spawnWisps(wisps, 2, 3);
     // Two big wisps close in at the light's edge, one farther out: the
     // threat reads at thumbnail scale instead of hiding at 260px away.
-    wisps[0].x = BEACON.x + 150; wisps[0].y = BEACON.y - 30; wisps[0].radius = 24;
+    // The nearest one sits inside torch-swing reach of the keeper, so the
+    // frozen mid-swing reads as a fight, not a pose.
+    wisps[0].x = BEACON.x + 130; wisps[0].y = BEACON.y + 10; wisps[0].radius = 24;
     wisps[1].x = BEACON.x - 165; wisps[1].y = BEACON.y + 75; wisps[1].radius = 22;
     wisps[2].x = BEACON.x + 60; wisps[2].y = BEACON.y - 265; wisps[2].radius = 16;
     // Frame the beacon left-of-centre and the keeper right of it, mid-swing.
     frameCamera(game, BEACON.x + 40, BEACON.y + 20, 600, 340);
-    setMessage(state, 'Dusk — hold the light. Feed the fire, swing the torch.');
+    setMessage(state, 'Dusk — hold the light! Feed the fire (F).');
   } else if (stage === 'day') {
     state.day = 1;
     state.cycleT = 30; // bright midday

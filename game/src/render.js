@@ -58,7 +58,7 @@ export function render(ctx, game) {
   drawGatherRing(ctx, state);
   drawPalisades(ctx, state);
   drawPlayer(ctx, player, state, time);
-  drawWisps(ctx, wisps, time);
+  drawWisps(ctx, wisps, time, player, camS);
   ctx.restore();
   drawParticles(ctx, particles, camS);
   drawMist(ctx, weather, camS, darkness(state));
@@ -74,10 +74,14 @@ export function render(ctx, game) {
     lightCtx.fillRect(0, 0, VIEW_W, VIEW_H);
     lightCtx.globalCompositeOperation = 'destination-out';
     const fx = BEACON.x - camS.x, fy = BEACON.y - camS.y - 50;
-    const fr = lightRadius(state) * 1.6;
+    // The light hole used to be lightRadius * 1.6 (up to ~540px at full
+    // fuel with a torch) — the whole screen sat inside it, so dusk and
+    // night screenshots read as flat daylight. Capped at 330 with a
+    // steeper falloff, the dark survives past the fire's glow.
+    const fr = Math.min(lightRadius(state) * 1.15, 330);
     let g = lightCtx.createRadialGradient(fx, fy, 10, fx, fy, fr);
     g.addColorStop(0, 'rgba(0,0,0,0.95)');
-    g.addColorStop(0.6, 'rgba(0,0,0,0.55)');
+    g.addColorStop(0.45, 'rgba(0,0,0,0.6)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     lightCtx.fillStyle = g;
     lightCtx.beginPath();
@@ -85,12 +89,12 @@ export function render(ctx, game) {
     lightCtx.fill();
     if (state.torchLit) {
       const px = player.x - camS.x, py = player.y - camS.y - 10;
-      g = lightCtx.createRadialGradient(px, py, 5, px, py, 130);
+      g = lightCtx.createRadialGradient(px, py, 5, px, py, 110);
       g.addColorStop(0, 'rgba(0,0,0,0.9)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       lightCtx.fillStyle = g;
       lightCtx.beginPath();
-      lightCtx.arc(px, py, 130, 0, Math.PI * 2);
+      lightCtx.arc(px, py, 110, 0, Math.PI * 2);
       lightCtx.fill();
     }
     lightCtx.globalCompositeOperation = 'source-over';
@@ -99,10 +103,17 @@ export function render(ctx, game) {
 
   // Dusk warmth: a low orange wash while the sun is setting, so dusk
   // reads as dusk on the ground instead of flat daylight. Drawn over the
-  // darkened world, under the HUD.
+  // darkened world, under the HUD. Peak raised 0.17 -> 0.26: the old wash
+  // was too faint to tell dusk from day in the cover shot.
   const warm = duskWarmth(state);
   if (warm > 0) {
     ctx.fillStyle = `rgba(255, 110, 40, ${warm})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+  // Dawn gold: a brief pale-gold wash in the first seconds after dawn.
+  const dawn = dawnWarmth(state);
+  if (dawn > 0) {
+    ctx.fillStyle = `rgba(255, 200, 110, ${dawn})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
 
@@ -143,9 +154,16 @@ function drawGatherRing(ctx, state) {
 function duskWarmth(state) {
   // Warmth of the dusk wash: rises as the sun sets, fades after dark.
   const t = state.cycleT;
-  if (t < DAY_LENGTH - 16 || t > DAY_LENGTH + 10) return 0;
-  if (t < DAY_LENGTH) return ((t - (DAY_LENGTH - 16)) / 16) * 0.17;
-  return 0.17 * (1 - (t - DAY_LENGTH) / 10);
+  if (t < DAY_LENGTH - 20 || t > DAY_LENGTH + 12) return 0;
+  if (t < DAY_LENGTH) return ((t - (DAY_LENGTH - 20)) / 20) * 0.26;
+  return 0.26 * (1 - (t - DAY_LENGTH) / 12);
+}
+
+function dawnWarmth(state) {
+  // Pale gold just after dawn; gone by mid-morning.
+  const t = state.cycleT;
+  if (t > 12) return 0;
+  return 0.1 * (1 - t / 12);
 }
 
 function drawPalisades(ctx, state) {

@@ -44,15 +44,17 @@ export function drawHud(ctx, state, player) {
   ctx.save();
   ctx.textBaseline = 'alphabetic';
 
-  // Objective line, upper-left.
-  plate(ctx, 16, 14, 560, 44);
+  // Objective line, upper-left. The plate stops short of the day plate:
+  // the two plates used to overlap (objective ran to x=576, day began at
+  // x=510) and their subtitles printed over each other on the cover shot.
+  plate(ctx, 16, 14, 470, 44);
   ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffe08a';
   ctx.fillText('OBJECTIVE', 30, 32);
   ctx.fillStyle = PALETTE.text;
   ctx.font = '15px sans-serif';
-  ctx.fillText(state.message || objectiveFor(state), 30, 50);
+  ctx.fillText(fitText(ctx, state.message || objectiveFor(state), 440), 30, 50);
 
   // Day + clock, upper-centre, tabular numerals.
   const clock = clockText(state);
@@ -115,14 +117,16 @@ export function drawHud(ctx, state, player) {
   });
 
   // Controls hint, bottom-centre, small but legible, below the panels.
-  ctx.font = '12px sans-serif';
+  // Baseline 711, not 716: at 716 the descenders ran off the canvas edge
+  // and the hint read half-clipped in every screenshot.
+  ctx.font = '11px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.textDim;
   ctx.lineWidth = 3;
   ctx.strokeStyle = 'rgba(0,0,0,0.7)';
   const hint = 'WASD move · Shift run · E gather / bench · F feed fire · Click swing torch · Q/R eat · M mute';
-  ctx.strokeText(hint, 640, 716);
-  ctx.fillText(hint, 640, 716);
+  ctx.strokeText(hint, 640, 711);
+  ctx.fillText(hint, 640, 711);
 
   // Banner (dusk warning / dawn summary) in the centre.
   if (state.bannerT > 0) {
@@ -145,6 +149,15 @@ export function drawHud(ctx, state, player) {
   ctx.restore();
 }
 
+function fitText(ctx, text, maxW) {
+  // Shorten an objective line with an ellipsis so it never runs past its
+  // plate and into the day plate beside it.
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 4 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
+  return `${t}…`;
+}
+
 function objectiveFor(state) {
   if (state.day === 1 && state.gathered.wood === 0) return 'Gather driftwood — hold E by the glowing log.';
   if (state.craftOpen) return 'Craft at the workbench — pick a recipe.';
@@ -162,10 +175,15 @@ function nightLabel(state) {
 }
 
 function drawDayDial(ctx, state) {
-  const cx = 640, cy = 96, r = 34;
+  // The day/night dial, big enough to read at thumbnail scale: a wide arc
+  // with a glowing sun or moon riding it. The arc sits fully below the
+  // day plate (plate ends y=58, arc top y=78) — the first version hung
+  // the sun over the plate's subtitle and hid the words. No DAY/NIGHT
+  // word under it: the plate's subtitle already says it.
+  const cx = 640, cy = 116, r = 38;
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 224, 138, 0.5)';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(255, 224, 138, 0.55)';
+  ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(cx, cy, r, Math.PI, 0);
   ctx.stroke();
@@ -173,19 +191,38 @@ function drawDayDial(ctx, state) {
   const ang = Math.PI * (1 - p);
   const x = cx + Math.cos(ang) * r;
   const y = cy - Math.sin(ang) * r;
-  if (p < 0.53) {
+  const night = p >= 0.53;
+  // Glow halo so the orb reads over bright sand and dark night alike.
+  const halo = ctx.createRadialGradient(x, y, 2, x, y, 18);
+  halo.addColorStop(0, night ? 'rgba(207, 232, 226, 0.55)' : 'rgba(255, 215, 106, 0.6)');
+  halo.addColorStop(1, 'rgba(255, 215, 106, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(x, y, 18, 0, Math.PI * 2);
+  ctx.fill();
+  if (!night) {
     ctx.fillStyle = '#ffd76a';
     ctx.beginPath();
-    ctx.arc(x, y, 9, 0, Math.PI * 2);
+    ctx.arc(x, y, 12, 0, Math.PI * 2);
     ctx.fill();
+    // Sun rays.
+    ctx.strokeStyle = 'rgba(255, 215, 106, 0.9)';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * 16, y + Math.sin(a) * 16);
+      ctx.lineTo(x + Math.cos(a) * 21, y + Math.sin(a) * 21);
+      ctx.stroke();
+    }
   } else {
     ctx.fillStyle = '#cfe8e2';
     ctx.beginPath();
-    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.arc(x, y, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = 'rgba(10,22,24,0.9)';
     ctx.beginPath();
-    ctx.arc(x + 3, y - 2, 7, 0, Math.PI * 2);
+    ctx.arc(x + 4, y - 3, 8, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

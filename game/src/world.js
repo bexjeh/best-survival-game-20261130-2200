@@ -18,6 +18,20 @@ function scatter(seed, count, x0, y0, x1, y1) {
 export const GRASS_TUFTS = scatter(12345, 260, 220, 180, WORLD_W - 220, WORLD_H - 180);
 export const PEBBLES = scatter(777, 90, 180, 150, WORLD_W - 180, WORLD_H - 150);
 export const FLOWERS = scatter(4242, 46, 300, 220, WORLD_W - 300, WORLD_H - 220);
+export const SHELLS = scatter(9911, 26, 220, 180, WORLD_W - 220, WORLD_H - 180);
+
+// Six palms, hand-placed on land clear of the beacon, bench, fishing
+// spot, spawn and every gather node, so the islet has vertical landmarks
+// instead of one flat lawn. (Checked against isLand: all sit inside the
+// grass ellipse.)
+export const TREES = [
+  { x: 300, y: 420, lean: -0.12, s: 1.0 },
+  { x: 1500, y: 430, lean: 0.1, s: 1.15 },
+  { x: 360, y: 950, lean: 0.08, s: 0.9 },
+  { x: 1250, y: 1000, lean: -0.09, s: 1.05 },
+  { x: 620, y: 300, lean: 0.14, s: 0.95 },
+  { x: 1560, y: 600, lean: -0.06, s: 1.1 },
+];
 
 // Is the point on dry land? The islet is an ellipse with a wobbly edge.
 export function isLand(x, y) {
@@ -112,7 +126,19 @@ export function drawWorld(ctx, cam, state, time) {
     ctx.arc(f.x, f.y, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+  // Shells on the sand rim.
+  for (const s of SHELLS) {
+    if (!isShore(s.x, s.y)) continue;
+    if (s.x < cx - 60 || s.x > cx + 1340 || s.y < cy - 60 || s.y > cy + 780) continue;
+    ctx.fillStyle = '#f4ead2';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 4, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#d9c48f';
+    ctx.fillRect(s.x - 4, s.y - 1, 8, 2);
+  }
 
+  drawTrees(ctx, cam, time);
   drawFishingSpot(ctx, state, time);
   drawBench(ctx, time);
   drawBeacon(ctx, state, time);
@@ -122,6 +148,55 @@ export function drawWorld(ctx, cam, state, time) {
 function ellipse(ctx, x, y, rx, ry) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+}
+
+function drawTrees(ctx, cam, time) {
+  const { x: cx, y: cy } = cam;
+  for (const t of TREES) {
+    if (t.x < cx - 120 || t.x > cx + 1400 || t.y < cy - 140 || t.y > cy + 840) continue;
+    const s = t.s;
+    const sway = Math.sin(time * 0.7 + t.x) * 0.02;
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    // Shadow.
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath();
+    ctx.ellipse(6, 4, 34 * s, 10 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Leaning trunk.
+    ctx.strokeStyle = '#6b4f30';
+    ctx.lineWidth = 9 * s;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(6 * s, -34 * s, (16 * s) + t.lean * 40, -62 * s);
+    ctx.stroke();
+    ctx.strokeStyle = '#8a6a42';
+    ctx.lineWidth = 5 * s;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(6 * s, -34 * s, (16 * s) + t.lean * 40, -62 * s);
+    ctx.stroke();
+    // Fronds, swaying gently.
+    const topX = 16 * s + t.lean * 40, topY = -62 * s;
+    ctx.strokeStyle = '#4a7a3a';
+    ctx.lineWidth = 5 * s;
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI * 0.85 + (i / 5) * Math.PI * 0.7 + sway;
+      const ex = topX + Math.cos(a) * 42 * s;
+      const ey = topY + Math.sin(a) * 22 * s + 12 * s;
+      ctx.beginPath();
+      ctx.moveTo(topX, topY);
+      ctx.quadraticCurveTo(topX + Math.cos(a) * 26 * s, topY + Math.sin(a) * 8 * s - 6 * s, ex, ey);
+      ctx.stroke();
+    }
+    // Coconuts.
+    ctx.fillStyle = '#5a3d22';
+    ctx.beginPath();
+    ctx.arc(topX - 6, topY + 6, 4.5 * s, 0, Math.PI * 2);
+    ctx.arc(topX + 6, topY + 8, 4 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawFishingSpot(ctx, state, time) {
