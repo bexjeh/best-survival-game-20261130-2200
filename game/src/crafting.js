@@ -46,7 +46,7 @@ export function costText(recipe) {
 
 export function drawCraftPanel(ctx, state) {
   // A panel on the right of the screen, in the world's palette.
-  const x = 1280 - 340, y = 120, w = 308, h = 300;
+  const x = 1280 - 340, y = 120, w = 308, h = 336;
   ctx.save();
   ctx.fillStyle = 'rgba(10, 22, 24, 0.78)';
   roundRect(ctx, x, y, w, h, 14);
@@ -82,6 +82,18 @@ export function drawCraftPanel(ctx, state) {
     ctx.font = '12px sans-serif';
     ctx.fillText(r.desc, x + 18, ry + 46);
   });
+  // What is already built — the panel used to list recipes only, so
+  // nothing built ever showed in the crafting shot.
+  const built = [];
+  if (state.wallsBuilt > 0) built.push(`${state.wallsBuilt} palisade wall${state.wallsBuilt > 1 ? 's' : ''}`);
+  if (state.snareSet) built.push('snare set');
+  if (state.torchLit) built.push('torch lit');
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillStyle = '#ffe08a';
+  ctx.fillText(
+    built.length > 0 ? `Built: ${built.join(' · ')}` : 'Nothing built yet — craft something!',
+    x + 18, y + 318,
+  );
   ctx.restore();
 }
 

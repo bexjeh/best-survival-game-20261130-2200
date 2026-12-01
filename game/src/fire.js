@@ -100,11 +100,13 @@ export function feedFire(state, particles, sfx, player) {
 }
 
 // How dark is it, 0 (midday) to 1 (midnight)? Drives the night overlay.
+// Dusk starts dimming sixteen seconds before nightfall and reaches well
+// past half-dark by the time the wisps arrive, so dusk reads as dusk.
 export function darkness(state) {
   const t = state.cycleT;
-  if (t < DAY_LENGTH - 14) return 0;
-  if (t < DAY_LENGTH) return (t - (DAY_LENGTH - 14)) / 14 * 0.55;
-  if (t < DAY_LENGTH + 10) return 0.55 + ((t - DAY_LENGTH) / 10) * 0.35;
+  if (t < DAY_LENGTH - 16) return 0;
+  if (t < DAY_LENGTH) return (t - (DAY_LENGTH - 16)) / 16 * 0.65;
+  if (t < DAY_LENGTH + 10) return 0.65 + ((t - DAY_LENGTH) / 10) * 0.25;
   if (t < CYCLE_LENGTH - 14) return 0.9;
   return 0.9 * (1 - (t - (CYCLE_LENGTH - 14)) / 14);
 }

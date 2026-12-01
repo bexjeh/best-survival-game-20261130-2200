@@ -136,15 +136,19 @@ export function drawWisps(ctx, wisps, time) {
     ctx.quadraticCurveTo(-w.radius, w.radius * 1.2, -w.radius * 0.5, w.radius * 1.7);
     ctx.stroke();
     // Two glowing eyes — the thing that reads as a creature, not fog.
+    // Eye spacing and size grow with the wisp so a big close wisp keeps
+    // a face instead of two dots lost in a wide body.
+    const eyeOff = Math.max(5, w.radius * 0.32);
+    const eyeR = Math.max(3.2, w.radius * 0.18);
     ctx.fillStyle = '#7fe0c3';
     ctx.beginPath();
-    ctx.arc(-5, -3, 3.2, 0, Math.PI * 2);
-    ctx.arc(5, -3, 3.2, 0, Math.PI * 2);
+    ctx.arc(-eyeOff, -3, eyeR, 0, Math.PI * 2);
+    ctx.arc(eyeOff, -3, eyeR, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#0e2a26';
     ctx.beginPath();
-    ctx.arc(-5, -3, 1.4, 0, Math.PI * 2);
-    ctx.arc(5, -3, 1.4, 0, Math.PI * 2);
+    ctx.arc(-eyeOff, -3, eyeR * 0.45, 0, Math.PI * 2);
+    ctx.arc(eyeOff, -3, eyeR * 0.45, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

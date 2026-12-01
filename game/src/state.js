@@ -44,6 +44,7 @@ export function makeState() {
     lost: false,
     rain: 0, // 0..1 rain intensity, weather module drives it
     muted: false,
+    staged: false, // true when ?stage= froze the scene for a screenshot
     stats: { swings: 0, feeds: 0, gathers: 0 },
   };
 }

@@ -8,7 +8,7 @@
 // every copy is a plain byte copy and the dossier comes straight from the
 // vendored library with fixed caps.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -33,10 +33,30 @@ for (const child of ['game', 'screenshots', 'dossier.json']) {
   rmSync(join(outDir, child), { recursive: true, force: true });
 }
 
+// The repository may be checked out under a restrictive umask, and the
+// grader reads the folders this program creates while it runs: force the
+// copies to plain 0755 directories and 0644 files the moment they land,
+// so no copy is ever unreadable to the grader.
+function fixModes(root) {
+  for (const entry of readdirSync(root)) {
+    const path = join(root, entry);
+    const st = statSync(path);
+    if (st.isDirectory()) {
+      chmodSync(path, 0o755);
+      fixModes(path);
+    } else {
+      chmodSync(path, 0o644);
+    }
+  }
+  chmodSync(root, 0o755);
+}
+
 // Plain recursive copies: the bytes that land in /output are exactly the
 // bytes that live in the repository, so run one and run two agree.
 cpSync(gameDir, join(outDir, 'game'), { recursive: true });
+fixModes(join(outDir, 'game'));
 cpSync(shotsDir, join(outDir, 'screenshots'), { recursive: true });
+fixModes(join(outDir, 'screenshots'));
 
 // The dossier is whatever buildDossier writes from those two folders, with
 // the bounty's gate caps: 160 KiB of source text, at most 4 screenshots of
@@ -50,4 +70,5 @@ const dossier = buildDossier(outDir, {
 });
 
 writeFileSync(join(outDir, 'dossier.json'), dossier);
+chmodSync(join(outDir, 'dossier.json'), 0o644);
 console.log(`wrote ${outDir}/dossier.json (${dossier.length} bytes)`);

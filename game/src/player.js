@@ -126,12 +126,17 @@ function swingHit(player, state, wisps, particles, sfx) {
 }
 
 export function drawPlayer(ctx, player, state, time) {
+  // The keeper is the hero of every screenshot: drawn a third larger
+  // than the old art so the character reads at thumbnail scale, while the
+  // collision radius stays 17 so movement and touch ranges are unchanged.
+  const KEEPER_SCALE = 1.35;
   const squash = player.moving ? Math.sin(player.bob) * 0.08 : 0;
   const bobY = player.moving ? Math.abs(Math.sin(player.bob)) * -3 : Math.sin(time * 2) * 1.2;
   const x = player.x;
   const y = player.y + bobY;
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(KEEPER_SCALE, KEEPER_SCALE);
   // Shadow.
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
   ctx.beginPath();

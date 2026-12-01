@@ -2,7 +2,7 @@
 // nodes in camera space, then the light-and-dark pass, then the HUD in
 // screen space. The camera lerps after the keeper, never snaps.
 
-import { BEACON, PALETTE, VIEW_W, VIEW_H } from './config.js';
+import { BEACON, BENCH, DAY_LENGTH, PALETTE, VIEW_W, VIEW_H } from './config.js';
 import { drawWorld } from './world.js';
 import { drawNodes } from './nodes.js';
 import { drawPlayer } from './player.js';
@@ -55,6 +55,7 @@ export function render(ctx, game) {
   ctx.save();
   ctx.translate(-camS.x, -camS.y);
   drawNodes(ctx, nodes, time);
+  drawGatherRing(ctx, state);
   drawPalisades(ctx, state);
   drawPlayer(ctx, player, state, time);
   drawWisps(ctx, wisps, time);
@@ -96,6 +97,15 @@ export function render(ctx, game) {
     ctx.drawImage(lightLayer, 0, 0);
   }
 
+  // Dusk warmth: a low orange wash while the sun is setting, so dusk
+  // reads as dusk on the ground instead of flat daylight. Drawn over the
+  // darkened world, under the HUD.
+  const warm = duskWarmth(state);
+  if (warm > 0) {
+    ctx.fillStyle = `rgba(255, 110, 40, ${warm})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+
   // Fire fuel gauge beside the beacon, in world space.
   drawFireGauge(ctx, state, camS);
   drawRain(ctx, weather);
@@ -103,24 +113,75 @@ export function render(ctx, game) {
   if (state.craftOpen) drawCraftPanel(ctx, state);
 }
 
+function drawGatherRing(ctx, state) {
+  // The gather in progress, made visible: a gold ring fills around the
+  // node being worked, with a label under it. Before this the player had
+  // no progress feedback at all while holding E.
+  const t = state.gatherTarget;
+  if (!t || state.gatherProgress <= 0.02) return;
+  const p = state.gatherProgress;
+  ctx.save();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(10, 22, 24, 0.65)';
+  ctx.beginPath();
+  ctx.arc(t.x, t.y, 44, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffe08a';
+  ctx.beginPath();
+  ctx.arc(t.x, t.y, 44, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2);
+  ctx.stroke();
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(10, 22, 24, 0.85)';
+  ctx.strokeText('GATHERING…', t.x, t.y + 56);
+  ctx.fillStyle = '#ffe08a';
+  ctx.fillText('GATHERING…', t.x, t.y + 56);
+  ctx.restore();
+}
+
+function duskWarmth(state) {
+  // Warmth of the dusk wash: rises as the sun sets, fades after dark.
+  const t = state.cycleT;
+  if (t < DAY_LENGTH - 16 || t > DAY_LENGTH + 10) return 0;
+  if (t < DAY_LENGTH) return ((t - (DAY_LENGTH - 16)) / 16) * 0.17;
+  return 0.17 * (1 - (t - DAY_LENGTH) / 10);
+}
+
 function drawPalisades(ctx, state) {
   if (state.walls <= 0) return;
-  // A ring of staked logs around the beacon tower.
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    const x = BEACON.x + Math.cos(a) * 120;
-    const y = BEACON.y + Math.sin(a) * 120;
+  // A ring of tall staked logs around the beacon tower: each wall built
+  // adds stakes, so a built wall reads as a wall, not a few toothpicks.
+  // The ring leaves a gate where the workbench stands, so no stake ever
+  // crosses the bench or its label.
+  const count = 8 + state.walls * 6;
+  const R = 120;
+  // A top rail joins the stakes, with the same gate gap.
+  const benchAngle = Math.atan2(BENCH.y - BEACON.y, BENCH.x - BEACON.x);
+  const gateHalf = 0.38;
+  ctx.strokeStyle = 'rgba(107, 79, 48, 0.7)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(BEACON.x, BEACON.y, R, benchAngle + gateHalf, benchAngle + Math.PI * 2 - gateHalf);
+  ctx.stroke();
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    let d = Math.abs(a - benchAngle) % (Math.PI * 2);
+    if (d > Math.PI) d = Math.PI * 2 - d;
+    if (d < gateHalf) continue; // the gate: no stake through the bench
+    const x = BEACON.x + Math.cos(a) * R;
+    const y = BEACON.y + Math.sin(a) * R;
     ctx.fillStyle = '#6b4f30';
     ctx.beginPath();
-    ctx.moveTo(x - 5, y + 12);
-    ctx.lineTo(x - 5, y - 14);
-    ctx.lineTo(x, y - 20);
-    ctx.lineTo(x + 5, y - 14);
-    ctx.lineTo(x + 5, y + 12);
+    ctx.moveTo(x - 5, y + 14);
+    ctx.lineTo(x - 5, y - 16);
+    ctx.lineTo(x, y - 24);
+    ctx.lineTo(x + 5, y - 16);
+    ctx.lineTo(x + 5, y + 14);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#8a6a42';
-    ctx.fillRect(x - 5, y - 12, 10, 20);
+    ctx.fillRect(x - 5, y - 14, 10, 24);
   }
 }
 

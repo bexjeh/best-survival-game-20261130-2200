@@ -133,6 +133,14 @@ function interact(dt) {
 
 function step(dt) {
   const { state, player } = game;
+  // A staged scene holds still: only the clock ticks, so flames flicker
+  // and the keeper breathes, but health, hunger, gather progress, wisp
+  // positions and the torch swing stay exactly as the stage set them.
+  // Normal play never sets state.staged, so the loop is untouched there.
+  if (state.staged) {
+    game.time += dt;
+    return;
+  }
   game.time += dt;
   if (state.bannerT > 0) state.bannerT -= dt;
   if (state.messageT > 0) state.messageT -= dt;
