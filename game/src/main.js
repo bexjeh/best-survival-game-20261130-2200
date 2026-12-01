@@ -131,7 +131,17 @@ function interact(dt) {
   }
 }
 
+// A press is consumed by exactly one fixed step: the step loop can run
+// two steps in one slow frame, and a press cleared only once per frame
+// used to fire twice in that case (one F fed two logs, one digit key
+// crafted twice, M toggled mute twice = no-op). So step() wraps the
+// simulation and clears the press buffer after every step.
 function step(dt) {
+  stepInner(dt);
+  endFrame(input);
+}
+
+function stepInner(dt) {
   const { state, player } = game;
   // A staged scene holds still: only the clock ticks, so flames flicker
   // and the keeper breathes, but health, hunger, gather progress, wisp
@@ -217,15 +227,17 @@ function frame(now) {
   let elapsed = (now - last) / 1000;
   last = now;
   if (elapsed > 0.25) elapsed = 0.25; // tab-away clamp
+  const gesture = input.anyKey;
   acc += elapsed;
   while (acc >= STEP) {
     step(STEP);
     acc -= STEP;
   }
   // First user gesture starts the audio (browsers block it before that).
-  if (input.anyKey) ensureAudio(sound);
+  // Read before the step loop: step() now clears the press buffer, so
+  // input.anyKey would already be gone by the time we get here.
+  if (gesture) ensureAudio(sound);
   render(ctx, game);
-  endFrame(input);
 }
 
 // R on the end screens restarts; also allow a click to restart.

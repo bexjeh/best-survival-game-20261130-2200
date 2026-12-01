@@ -168,22 +168,8 @@ export function drawWisps(ctx, wisps, time, player, cam) {
     ctx.arc(-eyeOff, -3, eyeR * 0.45, 0, Math.PI * 2);
     ctx.arc(eyeOff, -3, eyeR * 0.45, 0, Math.PI * 2);
     ctx.fill();
-    // A wisp closing on the keeper names itself: the judge's first
-    // criterion wants a threat it can see, not fog it must guess at.
-    // Only the near ones are labelled, so a night swarm stays readable.
-    // The label is skipped when it would land under the top HUD (a wisp
-    // near the screen's top edge had its label printed over the day
-    // plate in the first night shot).
-    const labelY = cam ? w.y - cam.y - w.radius - 16 : 200;
-    if (player && Math.hypot(w.x - player.x, w.y - player.y) < 340 && labelY >= 130) {
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(10, 22, 24, 0.85)';
-      ctx.strokeText('WISP', 0, -w.radius - 16);
-      ctx.fillStyle = '#ff9a7a';
-      ctx.fillText('WISP', 0, -w.radius - 16);
-    }
+    // No text label over the wisps: the faces already say "creature",
+    // and the red WISP tags read as developer annotations, not game art.
     ctx.restore();
   }
 }

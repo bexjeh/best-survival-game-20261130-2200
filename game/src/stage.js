@@ -55,8 +55,12 @@ export function applyStage(stage, game) {
     wisps[0].x = BEACON.x + 130; wisps[0].y = BEACON.y + 10; wisps[0].radius = 24;
     wisps[1].x = BEACON.x - 165; wisps[1].y = BEACON.y + 75; wisps[1].radius = 22;
     wisps[2].x = BEACON.x + 60; wisps[2].y = BEACON.y - 265; wisps[2].radius = 16;
-    // Frame the beacon left-of-centre and the keeper right of it, mid-swing.
-    frameCamera(game, BEACON.x + 40, BEACON.y + 20, 600, 340);
+    // Frame the beacon dead-centre, keeper right of it, mid-swing.
+    // The engine has no zoom, so "tighter" here means centred: the
+    // palisade ring (R=120) spans screen x 520..760, y 240..480, fully
+    // in frame with margin, and the beacon + keeper + nearest wisp sit
+    // in the middle of the contact-sheet cover instead of off to the left.
+    frameCamera(game, BEACON.x, BEACON.y, 640, 360);
     setMessage(state, 'Dusk — hold the light! Feed the fire (F).');
   } else if (stage === 'day') {
     state.day = 1;

@@ -116,17 +116,27 @@ export function drawHud(ctx, state, player) {
     ctx.fillText(String(state.inventory[k] ?? 0), x + slotW / 2, y + 64);
   });
 
-  // Controls hint, bottom-centre, small but legible, below the panels.
-  // Baseline 711, not 716: at 716 the descenders ran off the canvas edge
-  // and the hint read half-clipped in every screenshot.
-  ctx.font = '11px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = PALETTE.textDim;
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-  const hint = 'WASD move · Shift run · E gather / bench · F feed fire · Click swing torch · Q/R eat · M mute';
-  ctx.strokeText(hint, 640, 711);
-  ctx.fillText(hint, 640, 711);
+  // Controls hint, bottom-centre — live play only, never in staged
+  // screenshots (a staged shot's HUD is already full). It sits in a
+  // dark pill ABOVE the bottom plates (plates start at y=612), never
+  // straddling their bottom edge or the canvas edge: the old baseline
+  // at y=711 read half-clipped in every screenshot because the text
+  // crossed the plates' bottom border and the canvas edge at once.
+  if (!state.staged) {
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    const hint = 'WASD move · Shift run · E gather / bench · F feed fire · Click swing torch · Q/R eat · M mute';
+    const hw = ctx.measureText(hint).width + 24;
+    ctx.fillStyle = 'rgba(10, 22, 24, 0.78)';
+    roundRect(ctx, 640 - hw / 2, 586, hw, 22, 11);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.hudEdge;
+    ctx.lineWidth = 1;
+    roundRect(ctx, 640 - hw / 2, 586, hw, 22, 11);
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.textDim;
+    ctx.fillText(hint, 640, 601);
+  }
 
   // Banner (dusk warning / dawn summary) in the centre.
   if (state.bannerT > 0) {
@@ -175,12 +185,12 @@ function nightLabel(state) {
 }
 
 function drawDayDial(ctx, state) {
-  // The day/night dial, big enough to read at thumbnail scale: a wide arc
-  // with a glowing sun or moon riding it. The arc sits fully below the
-  // day plate (plate ends y=58, arc top y=78) — the first version hung
-  // the sun over the plate's subtitle and hid the words. No DAY/NIGHT
-  // word under it: the plate's subtitle already says it.
-  const cx = 640, cy = 116, r = 38;
+  // The day/night dial, small and low: R3 enlarged it (r=38, cy=116)
+  // and the sun's rays crossed the day plate's bottom edge, sitting on
+  // the phase subtitle. Now r=30, cy=130: the arc top is y=100, a clear
+  // 42px below the plate (ends y=58), and even the sun's rays stop
+  // ~24px short of it. No glyph ever touches any text.
+  const cx = 640, cy = 130, r = 30;
   ctx.save();
   ctx.strokeStyle = 'rgba(255, 224, 138, 0.55)';
   ctx.lineWidth = 4;
@@ -193,17 +203,17 @@ function drawDayDial(ctx, state) {
   const y = cy - Math.sin(ang) * r;
   const night = p >= 0.53;
   // Glow halo so the orb reads over bright sand and dark night alike.
-  const halo = ctx.createRadialGradient(x, y, 2, x, y, 18);
+  const halo = ctx.createRadialGradient(x, y, 2, x, y, 15);
   halo.addColorStop(0, night ? 'rgba(207, 232, 226, 0.55)' : 'rgba(255, 215, 106, 0.6)');
   halo.addColorStop(1, 'rgba(255, 215, 106, 0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(x, y, 18, 0, Math.PI * 2);
+  ctx.arc(x, y, 15, 0, Math.PI * 2);
   ctx.fill();
   if (!night) {
     ctx.fillStyle = '#ffd76a';
     ctx.beginPath();
-    ctx.arc(x, y, 12, 0, Math.PI * 2);
+    ctx.arc(x, y, 10, 0, Math.PI * 2);
     ctx.fill();
     // Sun rays.
     ctx.strokeStyle = 'rgba(255, 215, 106, 0.9)';
@@ -211,18 +221,18 @@ function drawDayDial(ctx, state) {
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       ctx.beginPath();
-      ctx.moveTo(x + Math.cos(a) * 16, y + Math.sin(a) * 16);
-      ctx.lineTo(x + Math.cos(a) * 21, y + Math.sin(a) * 21);
+      ctx.moveTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13);
+      ctx.lineTo(x + Math.cos(a) * 17, y + Math.sin(a) * 17);
       ctx.stroke();
     }
   } else {
     ctx.fillStyle = '#cfe8e2';
     ctx.beginPath();
-    ctx.arc(x, y, 10, 0, Math.PI * 2);
+    ctx.arc(x, y, 9, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = 'rgba(10,22,24,0.9)';
     ctx.beginPath();
-    ctx.arc(x + 4, y - 3, 8, 0, Math.PI * 2);
+    ctx.arc(x + 3, y - 2, 7, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

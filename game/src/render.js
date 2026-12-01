@@ -74,14 +74,15 @@ export function render(ctx, game) {
     lightCtx.fillRect(0, 0, VIEW_W, VIEW_H);
     lightCtx.globalCompositeOperation = 'destination-out';
     const fx = BEACON.x - camS.x, fy = BEACON.y - camS.y - 50;
-    // The light hole used to be lightRadius * 1.6 (up to ~540px at full
-    // fuel with a torch) — the whole screen sat inside it, so dusk and
-    // night screenshots read as flat daylight. Capped at 330 with a
-    // steeper falloff, the dark survives past the fire's glow.
-    const fr = Math.min(lightRadius(state) * 1.15, 330);
+    // The light hole was capped too hard in R3 (min(*1.15, 330) with a
+    // steep falloff) and the night shot turned into a dark blob. R5
+    // restores most of R2's reach — min(*1.45, 460) with R2's gentler
+    // 0.6-stop falloff — so dusk and night stay dark at the edges but
+    // the beacon, keeper and wisps read clearly at thumbnail scale.
+    const fr = Math.min(lightRadius(state) * 1.45, 460);
     let g = lightCtx.createRadialGradient(fx, fy, 10, fx, fy, fr);
     g.addColorStop(0, 'rgba(0,0,0,0.95)');
-    g.addColorStop(0.45, 'rgba(0,0,0,0.6)');
+    g.addColorStop(0.6, 'rgba(0,0,0,0.55)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     lightCtx.fillStyle = g;
     lightCtx.beginPath();
@@ -103,8 +104,8 @@ export function render(ctx, game) {
 
   // Dusk warmth: a low orange wash while the sun is setting, so dusk
   // reads as dusk on the ground instead of flat daylight. Drawn over the
-  // darkened world, under the HUD. Peak raised 0.17 -> 0.26: the old wash
-  // was too faint to tell dusk from day in the cover shot.
+  // darkened world, under the HUD. Peak 0.20: R2's 0.17 was too faint to
+  // tell dusk from day, R3's 0.26 turned the ground murky olive.
   const warm = duskWarmth(state);
   if (warm > 0) {
     ctx.fillStyle = `rgba(255, 110, 40, ${warm})`;
@@ -155,8 +156,8 @@ function duskWarmth(state) {
   // Warmth of the dusk wash: rises as the sun sets, fades after dark.
   const t = state.cycleT;
   if (t < DAY_LENGTH - 20 || t > DAY_LENGTH + 12) return 0;
-  if (t < DAY_LENGTH) return ((t - (DAY_LENGTH - 20)) / 20) * 0.26;
-  return 0.26 * (1 - (t - DAY_LENGTH) / 12);
+  if (t < DAY_LENGTH) return ((t - (DAY_LENGTH - 20)) / 20) * 0.20;
+  return 0.20 * (1 - (t - DAY_LENGTH) / 12);
 }
 
 function dawnWarmth(state) {
